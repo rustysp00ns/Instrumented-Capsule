@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Instrumented Capsule of Linear Planetary Rotational Progress</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Cutive+Mono&display=swap');
+  
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #000;
+    color: #c8d8c8;
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 1rem;
+    overflow-y: auto;
+  }
+
+  /* CRT Scanline effect */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.15) 2px,
+      rgba(0,0,0,0.15) 4px
+    );
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  /* Boot Terminal Screen */
+  #boot-screen {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 100;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: flex-start;
+    overflow-y: auto;
+  }
+
+  .boot-line {
+    font-size: 0.85rem;
+    line-height: 1.5;
+    letter-spacing: 0.1em;
+    color: #8ab48a;
+    margin-bottom: 0.3rem;
+    white-space: pre-wrap;
+  }
+
+  .boot-success { color: #66ff66; font-weight: bold; }
+  .boot-warning { color: #ffcc00; font-weight: bold; animation: flash 1s infinite; }
+
+  /* Vector Anomaly Container */
+  .anomaly-container {
+    align-self: center;
+    margin: 2rem 0;
+    width: 140px;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    animation: materialize 3s ease-in-out forwards;
+  }
+
+  .vector-box {
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 0 12px rgba(56, 146, 227, 0.6));
+  }
+
+  @keyframes flash { 50% { opacity: 0.5; } }
+
+  @keyframes materialize {
+    0% { opacity: 0; filter: blur(6px); transform: scale(0.9); }
+    15% { opacity: 0.7; filter: blur(2px); }
+    30% { opacity: 0.1; filter: blur(4px); }
+    45% { opacity: 0.85; filter: blur(0px); }
+    60% { opacity: 0.3; }
+    75% { opacity: 1; filter: drop-shadow(0 0 20px rgba(56, 146, 227, 0.9)); }
+    100% { opacity: 1; filter: blur(0px); transform: scale(1); }
+  }
+
+  /* Main Clock Container */
+  .container {
+    max-width: 640px;
+    width: 100%;
+    border: 1px solid #2a3a2a;
+    padding: 2rem 1.5rem;
+    position: relative;
+    opacity: 0;
+    transition: opacity 1.5s ease-in-out;
+    margin-bottom: 2rem;
+  }
+
+  .container.ready { opacity: 1; }
+
+  .container::before, .container::after {
+    content: ''; position: absolute; width: 12px; height: 12px; border-color: #4a7a4a; border-style: solid;
+  }
+  .container::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+  .container::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+  .designation {
+    font-family: 'Cutive Mono', monospace; font-size: 0.65rem; letter-spacing: 0.25em; color: #4a7a4a;
+    text-transform: uppercase; line-height: 1.7; margin-bottom: 1.5rem; border-bottom: 1px solid #1a2a1a; padding-bottom: 1rem;
+  }
+
+  .time-display {
+    font-size: clamp(2.2rem, 7.5vw, 4.2rem); letter-spacing: 0.05em; color: #d4ecd4;
+    text-shadow: 0 0 30px rgba(100, 200, 100, 0.15); margin-bottom: 0.2rem; font-variant-numeric: tabular-nums;
+  }
+
+  .sub-clock-row {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;
+  }
+
+  .timezone { font-size: 0.7rem; letter-spacing: 0.2em; color: #4a7a4a; }
+  .meridian { font-size: 0.7rem; letter-spacing: 0.15em; color: #8ab48a; border: 1px solid #2a3a2a; padding: 2px 6px; }
+  .iso { font-size: 0.7rem; letter-spacing: 0.15em; color: #3a5a3a; margin-bottom: 1.5rem; }
+
+  /* Subsystem Navigation Tab Interface */
+  .subsystem-nav {
+    display: flex; gap: 2px; background: #1a2a1a; border: 1px solid #1a2a1a; margin-bottom: 1rem;
+  }
+
+  .nav-btn {
+    flex: 1; background: #000; border: none; color: #4a7a4a; font-family: 'Share Tech Mono', monospace;
+    font-size: 0.6rem; letter-spacing: 0.1em; padding: 0.5rem; cursor: pointer; text-transform: uppercase;
+  }
+
+  .nav-btn.active { background: #1a2a1a; color: #8ab48a; font-weight: bold; }
+
+  .subsystem-pane { display: none; }
+  .subsystem-pane.active { display: block; }
+
+  /* Core Instrument Telemetry Grid Structure */
+  .telemetry-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: #1a2a1a; border: 1px solid #1a2a1a; margin-bottom: 1rem;
+  }
+
+  .telemetry-node { background: #000; padding: 0.65rem; }
+  .node-label { font-size: 0.52rem; letter-spacing: 0.12em; color: #3a5a3a; text-transform: uppercase; margin-bottom: 0.25rem; display: block; }
+  .node-value { font-family: 'Share Tech Mono', monospace; font-size: 0.85rem; letter-spacing: 0.05em; color: #8ab48a; font-variant-numeric: tabular-nums; }
+
+  /* Experimental Control Panel Style */
+  .experimental-controls {
+    display: flex; gap: 10px; margin-bottom: 1.5rem; background: #081008; border: 1px dashed #2a4a2a; padding: 0.75rem;
+  }
+  .ctrl-toggle {
+    flex: 1; background: #000; border: 1px solid #3a5a3a; color: #6a9a6a; font-family: 'Share Tech Mono', monospace;
+    font-size: 0.6rem; padding: 0.4rem; cursor: pointer; text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .ctrl-toggle.active { border-color: #ffcc00; color: #ffcc00; text-shadow: 0 0 8px rgba(255,204,0,0.4); }
+
+  /* Engine Components */
+  .engine-ui { background: #050a05; border: 1px dashed #1a2a1a; padding: 1rem; text-align: center; margin-bottom: 1rem; }
+  .engine-digits { font-size: 2rem; color: #d4ecd4; margin-bottom: 0.75rem; font-variant-numeric: tabular-nums; }
+  .engine-actions { display: flex; gap: 5px; justify-content: center; }
+  .engine-btn {
+    background: #000; border: 1px solid #4a7a4a; color: #8ab48a; font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem; padding: 0.35rem 0.75rem; cursor: pointer; text-transform: uppercase;
+  }
+
+  .divider { border: none; border-top: 1px solid #1a2a1a; margin: 1.2rem 0; }
+  .field { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.6rem; }
+  .label { font-size: 0.6rem; letter-spacing: 0.2em; color: #3a5a3a; text-transform: uppercase; }
+  .value { font-size: 0.7rem; letter-spacing: 0.1em; color: #6a9a6a; }
+
+  .status-dot {
+    display: inline-block; width: 5px; height: 5px; background: #4a7a4a; border-radius: 50%; margin-right: 0.5rem;
+    animation: pulse 3s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  .version {
+    margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #1a2a1a; font-size: 0.55rem;
+    letter-spacing: 0.2em; color: #2a4a2a; display: flex; justify-content: space-between;
+  }
+
+  /* Classified Terminal Overlay */
+  .classified-prompt { font-family: 'Cutive Mono', monospace; font-size: 0.7rem; color: #ff3333; text-align: center; padding: 2rem 0; }
+</style>
+</head>
+<body>
+
+<div id="boot-screen"></div>
+
+<div id="anomaly-space" class="anomaly-container">
+  <svg class="vector-box" viewBox="0 0 120 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M56 8H64V13H56V8Z" fill="#a0cfff" stroke="#3892e3" stroke-width="1.5"/>
+    <path d="M30 22H90V28H30V22Z" fill="none" stroke="#3892e3" stroke-width="1.5"/>
+    <path d="M22 28H98V36H22V28Z" fill="none" stroke="#3892e3" stroke-width="1.5"/>
+    <path d="M24 36H96V48H24V36Z" fill="none" stroke="#3892e3" stroke-width="1.5"/>
+    <path d="M60 48V192" stroke="#3892e3" stroke-width="1.5"/>
+    <path d="M24 48H96V192H24V48Z" fill="none" stroke="#3892e3" stroke-width="1.5"/>
+    <path d="M30 56H52V80H30V56Z" fill="none" stroke="#3892e3" stroke-width="1"/>
+    <path d="M37 56V80M45 56V80M30 64H52M30 72H52" stroke="#3892e3" stroke-width="0.75"/>
+    <path d="M68 56H90V80H68V56Z" fill="none" stroke="#3892e3" stroke-width="1"/>
+    <path d="M75 56V80M83 56V80M68 64H90M68 72H90" stroke="#3892e3" stroke-width="0.75"/>
+    <path d="M30 88H52V116H30V88Z" fill="none" stroke="#3892e3" stroke-width="1"/>
+    <path d="M30 122H52V150H30V122Z" fill="none" stroke="#3892e3" stroke-width="1"/>
+    <path d="M30 156H52V184H30V156Z" fill="none" stroke="#3892e3" stroke-width="1"/>
+    <path d="M68 88H90V116H68V88Z" fill="none" stroke="#3892e3" stroke-width="1"/>
+    <path d="M68 122H90V150H68V122Z" fill="none" stroke="#3892e3" stroke-width="1"/>
+    <path d="M68 156H90V184H68V156Z" fill="none" stroke="#3892e3" stroke-width="1"/>
+    <path d="M20 192H100V196H20V192Z" fill="none" stroke="#3892e3" stroke-width="1.5"/>
+  </svg>
+</div>
+
+<div class="container" id="main-capsule">
+  <div class="designation">
+    Instrumented Capsule of<br>
+    Linear Planetary Rotational Progress
+  </div>
+
+  <div class="time-display" id="time">--:--:--</div>
+  <div class="sub-clock-row">
+    <div class="timezone" id="tz">—</div>
+    <div class="meridian" id="meridian-node">AM // POSITION MIDYEAR</div>
+  </div>
+  <div class="iso" id="iso">—</div>
+
+  <div class="experimental-controls">
+    <button class="ctrl-toggle" id="quantum-toggle" onclick="toggleQuantum()">Quantum-Adjacent Mode</button>
+    <button class="ctrl-toggle" id="psych-toggle" onclick="togglePsych()">Chrono-Psych Modulator</button>
+  </div>
+
+  <nav class="subsystem-nav">
+    <button class="nav-btn active" onclick="switchTab('telemetry')">Telemetry</button>
+    <button class="nav-btn" onclick="switchTab('engines')">Interval Engines</button>
+    <button class="nav-btn" onclick="switchTab('diagnostics')">Integrity Matrix</button>
+    <button class="nav-btn" onclick="switchTab('classified')">Classified</button>
+  </nav>
+
+  <div id="pane-telemetry" class="subsystem-pane active">
+    <div class="telemetry-grid">
+      <div class="telemetry-node">
+        <span class="node-label">Mission Elapsed Time (MET)</span>
+        <span class="node-value" id="met">00:00:00</span>
+      </div>
+      <div class="telemetry-node">
+        <span class="node-label">Orbital Progression Track</span>
+        <span class="node-value" id="orbital">0.000000%</span>
+      </div>
+    </div>
+    <div class="telemetry-grid">
+      <div class="telemetry-node">
+        <span class="node-label">Lunar Phase Oscillation Tracker</span>
+        <span class="node-value" id="lunar">NEW MOON</span>
+      </div>
+      <div class="telemetry-node">
+        <span class="node-label">Axial Tilt Compensation</span>
+        <span class="node-value" id="axial">STABLE</span>
+      </div>
+    </div>
+    <div class="telemetry-grid">
+      <div class="telemetry-node">
+        <span class="node-label">Solar Elevation Projection Node</span>
+        <span class="node-value" id="solar-elev">NIGHT: EXP HORIZON</span>
+      </div>
+      <div class="telemetry-node">
+        <span class="node-label">Sidereal Rotation Comparator</span>
+        <span class="node-value" id="sidereal-time">00:00:00 ST</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="pane-engines" class="subsystem-pane">
+    <span class="node-label" style="margin-top: 0.5rem;">Chronometric Interval Decomposition Engine</span>
+    <div class="engine-ui">
+      <div class="engine-digits" id="sw-digits">00:00:00.00</div>
+      <div class="engine-actions">
+        <button class="engine-btn" onclick="toggleStopwatch()" id="sw-trigger">Initialize</button>
+        <button class="engine-btn" onclick="resetStopwatch()">Purge</button>
+      </div>
+    </div>
+    
+    <span class="node-label">Retrograde Countdown Sequencer</span>
+    <div class="engine-ui">
+      <div class="engine-digits" id="timer-digits">00:10:00</div>
+      <div class="engine-actions">
+        <button class="engine-btn" onclick="toggleTimer()" id="timer-trigger">Execute</button>
+        <button class="engine-btn" onclick="resetTimer()">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pane-diagnostics" class="subsystem-pane">
+    <div class="telemetry-grid">
+      <div class="telemetry-node">
+        <span class="node-label">Chronal Drift Compensation Array</span>
+        <span class="node-value" id="drift-node">Δ +/- 0.0000ms (LOCKED)</span>
+      </div>
+      <div class="telemetry-node">
+        <span class="node-label">Leap-Second Assimilation Handler</span>
+        <span class="node-value" id="leap-node">STATUS: ARMED // UTC MATCH</span>
+      </div>
+    </div>
+    <div class="telemetry-grid">
+      <div class="telemetry-node">
+        <span class="node-label">Anomalous Interval Subroutine</span>
+        <span class="node-value" id="anomaly-node">SCANNING... NO SHIFTS DETECTED</span>
+      </div>
+      <div class="telemetry-node">
+        <span class="node-label">Chronometric Redundancy Protocol</span>
+        <span class="node-value">SYS INTERNAL CLOCK // SECURED</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="pane-classified" class="subsystem-pane">
+    <div class="classified-prompt">
+      🎚️ ACCESS RESTRICTED // COGNITIVE OVERRIDE TRIPPED<br><br>
+      <span style="font-size: 0.55rem; color: #662222;">[PHASE-SHIFTED ROTATIONAL BUFFER LOCKED]</span>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <div class="field">
+    <span class="label">Purpose</span>
+    <span class="value">Observe planetary rotation.</span>
+  </div>
+
+  <div class="field">
+    <span class="label">Status</span>
+    <span class="value"><span class="status-dot"></span>Rotating as expected.</span>
+  </div>
+
+  <div class="field">
+    <span class="label">Subsystem Health & Nominality Report</span>
+    <span class="value" style="color: #66ff66;">CORE NOMINAL // SYSTEM GREEN</span>
+  </div>
+
+  <div class="version">
+    <span>v1.0</span>
+    <span>TARDIS // LOCAL</span>
+  </div>
+</div>
+
+<script>
+  const startTime = new Date();
+  
+  // System State Configuration Matrices
+  let modeQuantum = false;
+  let modePsych = false;
+  let psychToggleDir = true;
+  let psychDilationFactor = 1000;
+
+  // Stopwatch Variables
+  let swInterval = null;
+  let swElapsed = 0;
+  let swRunning = false;
+
+  // Timer Variables
+  let timerInterval = null;
+  let timerRemaining = 600; // 10 Minutes Default
+  let timerRunning = false;
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+
+  function switchTab(tabId) {
+    document.querySelectorAll('.subsystem-pane').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById(`pane-${tabId}`).classList.add('active');
+    event.currentTarget.classList.add('active');
+  }
+
+  function toggleQuantum() {
+    modeQuantum = !modeQuantum;
+    document.getElementById('quantum-toggle').classList.toggle('active', modeQuantum);
+  }
+
+  function togglePsych() {
+    modePsych = !modePsych;
+    document.getElementById('psych-toggle').classList.toggle('active', modePsych);
+    if(!modePsych) {
+      clearInterval(loopInterval);
+      loopInterval = setInterval(runTelemetrySubsystems, 1000);
+    }
+  }
+
+  // Section 1: Interval decomposition configuration loops
+  function toggleStopwatch() {
+    swRunning = !swRunning;
+    const btn = document.getElementById('sw-trigger');
+    if(swRunning) {
+      btn.textContent = "Halt";
+      const startMark = Date.now() - swElapsed;
+      swInterval = setInterval(() => {
+        swElapsed = Date.now() - startMark;
+        const ms = pad(Math.floor((swElapsed % 1000) / 10));
+        const totalSecs = Math.floor(swElapsed / 1000);
+        const s = pad(totalSecs % 60);
+        const m = pad(Math.floor(totalSecs / 60) % 60);
+        const h = pad(Math.floor(totalSecs / 3600));
+        document.getElementById('sw-digits').textContent = `${h}:${m}:${s}.${ms}`;
+      }, 30);
+    } else {
+      btn.textContent = "Initialize";
+      clearInterval(swInterval);
+    }
+  }
+
+  function resetStopwatch() {
+    clearInterval(swInterval);
+    swRunning = false;
+    swElapsed = 0;
+    document.getElementById('sw-trigger').textContent = "Initialize";
+    document.getElementById('sw-digits').textContent = "00:00:00.00";
+  }
+
+  function toggleTimer() {
+    timerRunning = !timerRunning;
+    const btn = document.getElementById('timer-trigger');
+    if(timerRunning) {
+      btn.textContent = "Suspend";
+      timerInterval = setInterval(() => {
+        if(timerRemaining > 0) {
+          timerRemaining--;
+          const s = pad(timerRemaining % 60);
+          const m = pad(Math.floor(timerRemaining / 60) % 60);
+          const h = pad(Math.floor(timerRemaining / 3600));
+          document.getElementById('timer-digits').textContent = `${h}:${m}:${s}`;
+        } else {
+          clearInterval(timerInterval);
+          timerRunning = false;
+          btn.textContent = "Execute";
+          document.getElementById('timer-digits').textContent = "OVERRUN TRIP";
+        }
+      }, 1000);
+    } else {
+      btn.textContent = "Execute";
+      clearInterval(timerInterval);
+    }
+  }
+
+  function resetTimer() {
+    clearInterval(timerInterval);
+    timerRunning = false;
+    timerRemaining = 600;
+    document.getElementById('timer-trigger').textContent = "Execute";
+    document.getElementById('timer-digits').textContent = "00:10:00";
+  }
+
+  // Logic arrays tracking the astronomical modules
+  function getLunarPhase(date) {
+    const synodicMonth = 29.530588853;
+    const baseNewMoon = new Date(1970, 0, 7, 20, 35, 0);
+    const diff = (date - baseNewMoon) / (1000 * 60 * 60 * 24);
+    const phase = (diff % synodicMonth) / synodicMonth;
+    if (phase < 0.03 || phase > 0.97) return "NEW MOON";
+    if (phase < 0.22) return "WAXING CRESCENT";
+    if (phase < 0.28) return "FIRST QUARTER";
+    if (phase < 0.47) return "WAXING GIBBOUS";
+    if (phase < 0.53) return "FULL MOON";
+    if (phase < 0.72) return "WANING GIBBOUS";
+    if (phase < 0.78) return "LAST QUARTER";
+    return "WANING CRESCENT";
+  }
+
+  function getSiderealTime(date) {
+    // Calculated offset for tracking local solar vs sidereal trajectories
+    const j2000 = new Date(2000, 0, 1, 12, 0, 0);
+    const diffDays = (date - j2000) / (1000 * 60 * 60 * 24);
+    let lst = (18.697374558 + 24.06570982441908 * diffDays) % 24;
+    if (lst < 0) lst += 24;
+    const h = Math.floor(lst);
+    const m = Math.floor((lst * 60) % 60);
+    const s = Math.floor((lst * 3600) % 60);
+    return `${pad(h)}:${pad(m)}:${pad(s)} ST`;
+  }
+
+  function runTelemetrySubsystems() {
+    const now = new Date();
+    
+    // Core Clock Engine Execution
+    let h = pad(now.getHours());
+    let m = pad(now.getMinutes());
+    let s = pad(now.getSeconds());
+    
+    // Section 4 Intersection: Quantum-Adjacent Jitter Processing Array
+    if(modeQuantum) {
+      if(Math.random() > 0.6) h = pad(Math.floor(Math.random() * 24));
+      if(Math.random() > 0.4) m = pad(Math.floor(Math.random() * 60));
+      s = pad(Math.floor(Math.random() * 60)) + "." + Math.floor(Math.random() * 9);
+    }
+    document.getElementById('time').textContent = `${h}:${m}:${s}`;
+    
+    try {
+      document.getElementById('tz').textContent = Intl.DateTimeFormat().resolvedOptions().timeZone.replace('_', ' ');
+    } catch(e) { document.getElementById('tz').textContent = 'LOCAL CAPSULE'; }
+    document.getElementById('iso').textContent = now.toISOString().split('T')[0] + ' // ISO-8601';
+
+    // Section 5: Dynamic Meridian Metrics
+    document.getElementById('meridian-node').textContent = now.getHours() >= 12 ? "PM // DECREASING ARC" : "AM // INCREASING ARC";
+
+    // Section 1: Mission Elapsed Time
+    const elapsedTotalSecs = Math.floor((now - startTime) / 1000);
+    document.getElementById('met').textContent = `${pad(Math.floor(elapsedTotalSecs / 3600))}:${pad(Math.floor((elapsedTotalSecs % 3600) / 60))}:${pad(elapsedTotalSecs % 60)}`;
+
+    // Section 2: Year Progress Metrics
+    const startOfYear = new Date(now.getFullYear(), 0, 1);
+    const endOfYear = new Date(now.getFullYear() + 1, 0, 1);
+    const progress = (now - startOfYear) / (endOfYear - startOfYear);
+    document.getElementById('orbital').textContent = `${(progress * 100).toFixed(6)}%`;
+
+    // Dynamic Tracking Arrays (Section 2 Infrastructure)
+    document.getElementById('lunar').textContent = getLunarPhase(now);
+    const currentMonth = now.getMonth();
+    document.getElementById('axial').textContent = (currentMonth >= 5 && currentMonth <= 7) ? "INC: SUMMER ESTIVAL" : (currentMonth >= 11 || currentMonth <= 1) ? "INC: WINTER HIBERNAL" : "INC: EQUINOCTIAL TRANSIT";
+    document.getElementById('solar-elev').textContent = (now.getHours() > 6 && now.getHours() < 19) ? "SOLAR INCLINE ACTIVE" : "NIGHT: DEEP OVERRIDE";
+    document.getElementById('sidereal-time').textContent = getSiderealTime(now);
+
+    // Section 3 Engine Structural Updates (Integrity Tracking Modulators)
+    const driftJitter = (Math.random() * 0.0004 - 0.0002).toFixed(6);
+    document.getElementById('drift-node').textContent = `Δ +/- ${driftJitter}ms (AUTO-CORRECT)`;
+    document.getElementById('anomaly-node').textContent = modeQuantum ? "WARNING: QUANTUM FLUCTUATION DETECTED" : "SCANNING... NO VARIANCE TRIPPED";
+
+    // Section 4 Intersection: Chrono-Psychological Variable Frame Rate Processing Loop
+    if(modePsych) {
+      clearInterval(loopInterval);
+      if (psychToggleDir) {
+        psychDilationFactor -= 150;
+        if(psychDilationFactor <= 100) psychToggleDir = false;
+      } else {
+        psychDilationFactor += 150;
+        if(psychDilationFactor >= 1800) psychToggleDir = true;
+      }
+      loopInterval = setInterval(runTelemetrySubsystems, psychDilationFactor);
+    }
+  }
+
+  // The Master Chronometric Boot Orchestration Sequence Matrix
+  const bootLines = [
+    { text: "BOOT SEQUENCE INITIATED...", delay: 500 },
+    { text: "Verifying planetary rotation... ", delay: 400, success: "✔" },
+    { text: "Rotational velocity: Nominal", delay: 300 },
+    { text: "Loading Core Subsystems...", delay: 300 },
+    { text: " → [Linear Planetary Rotation Monitor]... ONLINE", delay: 200 },
+    { text: " → [Localized Temporal Offset Resolver]... ONLINE", delay: 200 },
+    { text: "Loading Interval Engines...", delay: 300 },
+    { text: " → [Chronometric Interval Decomposition Engine]... READY", delay: 200 },
+    { text: " → [Retrograde Countdown Sequencer]... READY", delay: 200 },
+    { text: "Loading Astronomical Nodes...", delay: 300 },
+    { text: " → [Solar Elevation Projection Node]... ONLINE", delay: 200 },
+    { text: " → [Lunar Phase Oscillation Tracker]... STABLE", delay: 200 },
+    { text: " → [Sidereal Rotation Comparator]... TRACKING", delay: 200 },
+    { text: "Loading Temporal Integrity Systems...", delay: 300 },
+    { text: " → [Chronal Drift Compensation Array]... LOCKED", delay: 200 },
+    { text: " → [Leap‑Second Assimilation Handler]... ARMED", delay: 200 },
+    { text: "Loading Experimental Modules...", delay: 300 },
+    { text: " → [Quantum-Adjacent Node]... ACTIVE // STANDBY", delay: 200 },
+    { text: " → [Chrono-Psychological Perception Modulator]... CALIBRATED", delay: 200 },
+    { text: "Performing System‑Wide Nominality Check...", delay: 400 },
+    { text: "Subsystem Health: GREEN // Suppressing existential dread... ", delay: 500, success: "✔" },
+    { text: "⚠️ WARNING: LOCALIZED CHRONAL DISPLACEMENT DETECTED", delay: 600, warning: true },
+    { text: "Acoustic signature match found: [ Vworp... Vworp... Vworp... ]", delay: 800 },
+    { text: "Materialization confirmed. Space-time dimensions rewriting...", delay: 600 },
+    { isVectorBox: true, delay: 2500 },
+    { text: "Chronometric variance assimilated. BEGIN OBSERVATION.", delay: 500 }
+  ];
+
+  const bootScreen = document.getElementById('boot-screen');
+  const mainCapsule = document.getElementById('main-capsule');
+  const anomalySpace = document.getElementById('anomaly-space');
+  let lineIndex = 0;
+
+  function printLine() {
+    if (lineIndex < bootLines.length) {
+      const lineData = bootLines[lineIndex];
+      if (lineData.isVectorBox) {
+        bootScreen.appendChild(anomalySpace);
+        anomalySpace.style.display = 'flex';
+      } else {
+        const p = document.createElement('div');
+        p.className = 'boot-line';
+        p.textContent = lineData.text;
+        if (lineData.success) {
+          const span = document.createElement('span'); span.className = 'boot-success'; span.textContent = ' ' + lineData.success; p.appendChild(span);
+        }
+        if (lineData.warning) p.className = 'boot-line boot-warning';
+        bootScreen.appendChild(p);
+      }
+      bootScreen.scrollTop = bootScreen.scrollHeight;
+      lineIndex++;
+      setTimeout(printLine, lineData.delay);
+    } else {
+      setTimeout(() => {
+        bootScreen.style.transition = 'opacity 1s ease'; bootScreen.style.opacity = '0';
+        mainCapsule.classList.add('ready');
+        setTimeout(() => { bootScreen.style.display = 'none'; }, 1000);
+        runTelemetrySubsystems();
+        loopInterval = setInterval(runTelemetrySubsystems, 1000);
+      }, 400);
+    }
+  }
+
+  let loopInterval;
+  printLine();
+</script>
+</body>
+</html>
